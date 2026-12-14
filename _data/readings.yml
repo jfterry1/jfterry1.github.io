@@ -14,6 +14,70 @@
 #
 # Entries are sorted and grouped by `read` automatically, so order here doesn't matter.
 
+- title: "Culture and the Historical Fertility Transition"
+  authors: "Brian Beach, W. Walker Hanlon"
+  venue: "Review of Economic Studies 90(4)"
+  year: 2023
+  link: https://doi.org/10.1093/restud/rdac059
+  read: 2026-12
+  tags: [fertility, culture, economic history]
+
+- title: "Does Fertility Stabilize at Low Levels? Evidence from Period, Cohort, and Subnational Data"
+  authors: "Diane Coffey, Michael Geruso, Dean Spears, Sangita Vyas"
+  venue: "NBER Working Paper 35824"
+  year: 2026
+  link: https://www.nber.org/papers/w35824
+  read: 2026-12
+  tags: [fertility, data & measurement]
+
+- title: "The Likelihood of Persistently Low Global Fertility"
+  authors: "Michael Geruso, Dean Spears"
+  venue: "Journal of Economic Perspectives 40(1)"
+  year: 2026
+  link: https://doi.org/10.1257/jep.20251463
+  read: 2026-12
+  tags: [fertility]
+
+- title: "Elite Schools and Opting In: Effects of College Selectivity on Career and Family Outcomes"
+  authors: "Suqin Ge, Elliott Isaac, Amalia Miller"
+  venue: "Journal of Labor Economics 40(S1)"
+  year: 2022
+  link: https://doi.org/10.1086/717931
+  read: 2026-12
+  tags: [education, fertility, labor]
+
+- title: "The Long-Run Effects of Psychotherapy on Depression, Beliefs, and Economic Outcomes"
+  authors: "Bhargav Bhat, Jonathan de Quidt, Johannes Haushofer, Vikram Patel, Gautam Rao, Frank Schilbach, Pierre-Luc Vautrey"
+  venue: "NBER Working Paper 30011"
+  year: 2022
+  link: https://www.nber.org/papers/w30011
+  read: 2026-12
+  tags: [health, behavioral, development]
+
+- title: "Do Financial Concerns Make Workers Less Productive?"
+  authors: "Supreet Kaur, Sendhil Mullainathan, Suanna Oh, Frank Schilbach"
+  venue: "Quarterly Journal of Economics 140(1)"
+  year: 2025
+  link: https://doi.org/10.1093/qje/qjae038
+  read: 2026-12
+  tags: [behavioral, labor, development]
+
+- title: "A Unified Welfare Analysis of Government Policies"
+  authors: "Nathaniel Hendren, Ben Sprung-Keyser"
+  venue: "Quarterly Journal of Economics 135(3)"
+  year: 2020
+  link: https://doi.org/10.1093/qje/qjaa006
+  read: 2026-12
+  tags: [public finance]
+
+- title: "The Economics of Drought"
+  authors: "Eric Edwards, Leslie Sanchez, Sheetal Sekhri"
+  venue: "Annual Review of Resource Economics 16"
+  year: 2024
+  link: https://doi.org/10.1146/annurev-resource-101623-100253
+  read: 2026-12
+  tags: [environment, development]
+
 - title: "Recessions, Mortality, and Migration Bias: Evidence from the Lancashire Cotton Famine"
   authors: "Vellore Arthi, Brian Beach, W. Walker Hanlon"
   venue: "American Economic Journal: Applied Economics 14(2)"
@@ -28,9 +92,9 @@
 
 - title: "Lives vs. Livelihoods: The Impact of the Great Recession on Mortality and Welfare"
   authors: "Amy Finkelstein, Matthew J. Notowidigdo, Frank Schilbach, Jonathan Zhang"
-  venue: "NBER Working Paper 32110"
-  year: 2024
-  link: https://www.nber.org/papers/w32110
+  venue: "Quarterly Journal of Economics 140(3)"
+  year: 2025
+  link: https://doi.org/10.1093/qje/qjaf023
   read: 2025-10
   tags: [health, business cycles]
   note: >
