@@ -2,7 +2,6 @@
 layout: about
 title: about
 permalink: /
-subtitle: Research Associate · Federal Reserve Bank of Boston
 
 profile:
   align: right
@@ -22,9 +21,9 @@ latest_posts:
   enabled: false
 ---
 
-<p class="jt-lede">I'm a Research Associate at the <a href="https://www.bostonfed.org">Federal Reserve Bank of Boston</a>, where I work on household decision making, labor, and health economics. I'm applying to PhD programs in economics.</p>
+<p class="jt-lede">I'm a Research Associate at the <a href="https://www.bostonfed.org/">Federal Reserve Bank of Boston</a>, where I work on household decision making, labor, and health economics. I am a prospective PhD student in Economics for the Fall of 2027.</p>
 
-I took a slightly unusual route here. I started in medical physics with the <a href="https://bertoletlab.mgh.harvard.edu/">Bertolet Lab</a> at Massachusetts General Hospital, modeling radiation dose distributions in tumor treatment, before moving into economics, with an MSc thesis at the London School of Economics on the 1933 U.S. banking crisis. These days most of my research asks how recessions show up in people's lives: in births, in deaths, and in the welfare cost of the business cycle. You can find that work under [projects](/projects/).
+I took a slightly unusual route to economics research. It started in medical physics with the <a href="https://bertoletlab.mgh.harvard.edu/">Bertolet Lab</a> at Massachusetts General Hospital, modeling radiation dose distributions in tumor treatment, before moving into economics, with an MSc thesis at the London School of Economics on the 1933 U.S. banking crisis. These days most of my research asks how recessions show up in people's lives: in births, in deaths, and in the welfare cost of the business cycle. You can find that work under [projects](/projects/).
 
 {% assign latest = site.data.readings | sort: 'read', 'first' | last %}
 {% if latest %}
