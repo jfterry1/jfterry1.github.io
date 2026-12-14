@@ -10,7 +10,7 @@
 #   read: 2026-11                              # year-month you read it (YYYY-MM)
 #   tags: [labor, health]                      # lowercase; reuse existing tags where you can
 #   note: >
-#     One to three sentences in your own words: what stuck with you.
+#     Optional, not shown on the site (kept for your own reference).
 #
 # Entries are sorted and grouped by `read` automatically, so order here doesn't matter.
 

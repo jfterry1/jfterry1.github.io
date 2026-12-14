@@ -2,7 +2,7 @@
 layout: page
 title: reading
 permalink: /reading/
-description: A running log of economics papers I've read recently, with a short note on what stuck with me.
+description: A running log of economics papers I've read recently.
 nav: true
 nav_order: 4
 ---
@@ -40,9 +40,6 @@ nav_order: 4
               <span class="reading-sep">·</span>
               <em>{{ paper.venue }}</em>{% if paper.year %}, {{ paper.year }}{% endif %}
             </p>
-            {% if paper.note %}
-              <p class="reading-note">{{ paper.note }}</p>
-            {% endif %}
             {% if paper.tags %}
               <p class="reading-tags">
                 {% for t in paper.tags %}<span class="reading-tag">{{ t }}</span>{% endfor %}
