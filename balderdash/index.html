@@ -1,0 +1,649 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Balderdash Night</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+<script src="firebase-config.js"></script>
+<link href="https://fonts.googleapis.com/css2?family=Bowlby+One&family=Rubik:wght@400;600;800&display=swap" rel="stylesheet">
+<style>
+/* VOICE: loud, warm, game-night — a box game come to life, never corporate.
+   IDEA: the board-game box and its cards — tomato-red table, white cards dealt on it.
+   PICTURE: the dealt prompt card on the TV, huge; answer cards fan out beside it.
+   COLOUR and TYPE: tomato red ground, white cards, black ink, sunny yellow accent; Bowlby One + Rubik.
+   LAYOUT: TV = one big stage + player strip + host bar; phone = one calm column of cards. */
+:root{color-scheme:light dark;--bg:light-dark(#d63a2a,#2b0e0b);--bg2:light-dark(#b82c1e,#1d0907);--card:light-dark(#ffffff,#f6eee8);--ink:#1b1210;--on:#fff;--sun:#ffcc2e;--mute:light-dark(#ffd9d3,#d9aaa2);--cmute:#6b5a55}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--on);font:16px/1.5 Rubik,system-ui,sans-serif;overflow-x:clip;min-height:100vh}
+h1,h2,.disp{font-family:"Bowlby One",Impact,sans-serif;font-weight:400;line-height:1.05;margin:0;text-wrap:balance}
+button,select,input,textarea{font:inherit}
+.btn{min-height:48px;padding:10px 20px;border-radius:14px;border:0;background:var(--sun);color:var(--ink);font-weight:800;cursor:pointer;box-shadow:0 4px 0 #0005}
+.btn:active{transform:translateY(2px);box-shadow:0 2px 0 #0005}
+.btn.ghost{background:transparent;color:var(--on);box-shadow:inset 0 0 0 2px #fff8}
+.btn.white{background:var(--card)}
+.btn:disabled{opacity:.45;cursor:default}
+.btn:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible{outline:3px solid var(--sun);outline-offset:2px}
+.card{background:var(--card);color:var(--ink);border-radius:20px;box-shadow:0 10px 0 #0003,0 24px 50px #0004}
+.muted{color:var(--mute)}
+.cmuted{color:var(--cmute)}
+.hide{display:none!important}
+input[type=text],input[type=password],textarea,select{width:100%;font-size:16px;padding:12px 14px;border-radius:12px;border:2px solid #d8ccc8;background:#fff;color:var(--ink)}
+textarea{min-height:120px;resize:vertical}
+label.f{display:block;font-weight:600;margin:14px 0 6px;font-size:15px}
+.wrap{padding:clamp(16px,3vw,40px) max(4vw,16px)}
+/* ---------- boot / choose ---------- */
+.center{min-height:100vh;display:grid;place-items:center;text-align:center;padding:24px}
+.logo{font-size:clamp(40px,8vw,96px);text-shadow:0 6px 0 var(--bg2)}
+.logo span{color:var(--sun)}
+/* ---------- host ---------- */
+.htop{display:flex;align-items:center;gap:16px;flex-wrap:wrap;padding:14px max(3vw,16px);background:var(--bg2)}
+.htop .disp{font-size:22px}
+.tabs{display:flex;gap:8px;margin-left:auto;flex-wrap:wrap}
+.tab{min-height:44px;padding:8px 16px;border-radius:999px;border:0;background:transparent;color:var(--on);font-weight:600;cursor:pointer;box-shadow:inset 0 0 0 2px #fff5}
+.tab[aria-pressed=true]{background:var(--card);color:var(--ink)}
+.stage{padding:clamp(16px,2.5vw,40px) max(3vw,16px) 48px;min-height:calc(100vh - 160px)}
+.meta{display:flex;gap:18px;align-items:baseline;flex-wrap:wrap;font-weight:600;font-size:clamp(16px,1.6vw,24px)}
+.timer{margin-left:auto;font-family:"Bowlby One";font-size:clamp(28px,3.4vw,56px);color:var(--sun);font-variant-numeric:tabular-nums}
+.split{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,7fr);gap:clamp(18px,3vw,48px);align-items:start;margin-top:18px}
+.solo{max-width:1100px;margin:18px auto 0}
+.pcard{padding:clamp(18px,2.4vw,36px);transform:rotate(-1.2deg);text-align:center}
+.pcard .cat{display:inline-block;background:var(--ink);color:#fff;border-radius:999px;padding:4px 14px;font-weight:800;font-size:clamp(13px,1.1vw,18px)}
+.pcard img{display:block;width:100%;max-height:58vh;object-fit:contain;border-radius:12px;margin:16px auto 0;background:#eee}
+.split .pcard img{max-height:46vh}
+.clue{font-family:"Bowlby One";font-size:clamp(40px,7vw,120px);line-height:1;margin:22px 0 6px;overflow-wrap:anywhere}
+.split .clue{font-size:clamp(32px,4.4vw,72px)}
+.q{font-size:clamp(20px,2.2vw,36px);font-weight:800;margin-top:14px}
+.opts{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:16px}
+.opt{padding:18px 20px;border-radius:16px;background:var(--card);color:var(--ink);box-shadow:0 6px 0 #0003;display:grid;grid-template-columns:auto 1fr;gap:14px;align-items:start;font-size:clamp(17px,1.5vw,24px);font-weight:600}
+.opt .lt{font-family:"Bowlby One";width:44px;height:44px;border-radius:12px;background:var(--ink);color:var(--sun);display:grid;place-items:center;font-size:22px}
+.opt.real{background:var(--sun);transform:rotate(.6deg) scale(1.02)}
+.opt.real .lt{background:var(--ink);color:#fff}
+.opt .who{grid-column:2;font-size:clamp(14px,1.05vw,17px);font-weight:400;color:var(--cmute)}
+.opt .who b{color:var(--ink)}
+.opt.enter{animation:deal .45s cubic-bezier(.2,.9,.3,1.3)}
+@keyframes deal{from{opacity:0;transform:translateY(30px) rotate(-6deg)}}
+@media(prefers-reduced-motion:reduce){.opt.enter{animation:none}}
+.stamp{display:inline-block;background:var(--ink);color:var(--sun);border-radius:8px;padding:2px 10px;font-size:13px;font-weight:800;margin-bottom:4px}
+.strip{display:flex;flex-wrap:wrap;gap:10px;margin-top:26px}
+.chip{display:flex;align-items:center;gap:8px;padding:8px 14px;border-radius:999px;background:#0003;font-weight:600;font-size:clamp(15px,1.2vw,20px)}
+.chip.done{background:var(--card);color:var(--ink)}
+.chip.off{opacity:.45}
+.chip .sc{font-family:"Bowlby One";color:var(--sun)}
+.chip.done .sc{color:var(--ink)}
+.chip button{border:0;background:transparent;color:inherit;cursor:pointer;font-size:18px;min-width:28px;min-height:28px}
+.drinks{margin-top:22px;padding:16px 20px;border-radius:16px;background:var(--ink);color:#fff;font-size:clamp(17px,1.5vw,24px)}
+.drinks b{color:var(--sun)}
+.hbar{position:sticky;bottom:0;display:flex;gap:12px;flex-wrap:wrap;align-items:center;padding:14px max(3vw,16px);background:var(--bg2)}
+.hbar .note{font-weight:600}
+.hbar .sp{flex:1}
+.lap{display:flex;gap:8px;flex-wrap:wrap}
+.btn.sm{min-height:44px;padding:8px 14px;font-size:15px}
+.modal{position:fixed;inset:0;background:#000b;display:grid;place-items:center;padding:20px;z-index:50}
+.modal .card{width:min(560px,100%);padding:24px}
+.modal .opick{display:grid;grid-template-columns:repeat(auto-fill,minmax(64px,1fr));gap:10px;margin-top:14px}
+.modal .opick button{min-height:64px;font-family:"Bowlby One";font-size:26px;border-radius:14px;border:0;background:var(--ink);color:var(--sun);cursor:pointer}
+.chip.lp::after{content:"laptop";font-size:11px;font-weight:800;opacity:.7;margin-left:2px}
+.lobby{display:grid;grid-template-columns:minmax(0,7fr) minmax(0,5fr);gap:clamp(20px,4vw,60px);align-items:start}
+.lobby .logo{text-align:left}
+.joinbox{display:flex;gap:22px;align-items:center;flex-wrap:wrap;margin:14px 0 6px}
+.qr{background:#fff;padding:10px;border-radius:14px;line-height:0}
+.qr img,.qr canvas{width:170px;height:170px}
+.joinurl{font-weight:800;font-size:clamp(17px,1.6vw,26px);overflow-wrap:anywhere}
+.code{font-family:"Bowlby One";font-size:clamp(46px,6vw,96px);line-height:1;color:var(--sun);letter-spacing:.08em}
+.steps{font-size:clamp(17px,1.5vw,24px);font-weight:600;padding-left:1.2em}
+.steps li{margin:6px 0}
+.settings{padding:22px}
+.settings .row{display:flex;gap:12px;align-items:center;justify-content:space-between;padding:10px 0;border-bottom:1px solid #eadfdb}
+.settings .row:last-child{border:0}
+.settings select{width:auto;min-width:120px}
+.settings input[type=checkbox]{width:26px;height:26px;accent-color:var(--bg)}
+.board{max-width:900px;margin:10px auto 0;display:grid;gap:12px}
+.brow{display:grid;grid-template-columns:52px 1fr auto auto;gap:16px;align-items:center;padding:14px 20px;border-radius:16px;background:var(--card);color:var(--ink);font-size:clamp(18px,1.6vw,26px);font-weight:600}
+.brow .rk{font-family:"Bowlby One";font-size:1.3em}
+.brow .gain{color:#1d7a3a;font-weight:800;font-size:.8em}
+.brow .pts{font-family:"Bowlby One";font-variant-numeric:tabular-nums}
+.brow.first{background:var(--sun)}
+.big{font-size:clamp(34px,5vw,80px);text-align:center}
+/* deck */
+.deck{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,7fr);gap:28px;align-items:start}
+.form{padding:24px}
+.form h2{font-size:26px}
+.drop{border:2px dashed #cbbdb8;border-radius:14px;padding:16px;text-align:center;cursor:pointer;color:var(--cmute)}
+.drop img{max-height:180px;max-width:100%;border-radius:8px;display:block;margin:0 auto}
+.list{display:grid;gap:12px}
+.item{display:grid;grid-template-columns:72px 1fr auto;gap:14px;align-items:center;padding:12px;border-radius:16px;background:var(--card);color:var(--ink)}
+.item .th{width:72px;height:72px;border-radius:10px;background:#f1e7e3;display:grid;place-items:center;overflow:hidden;font-family:"Bowlby One";font-size:13px;text-align:center;padding:4px}
+.item .th img{width:100%;height:100%;object-fit:cover}
+.item .t{font-weight:800}
+.item .a{font-size:14px;color:var(--cmute);overflow-wrap:anywhere}
+.item .used{font-size:12px;font-weight:800;background:#eadfdb;border-radius:6px;padding:1px 6px;margin-left:6px}
+.small{font-size:14px}
+.link{background:none;border:0;color:inherit;text-decoration:underline;cursor:pointer;padding:6px;min-height:44px}
+/* ---------- phone ---------- */
+.phone{max-width:520px;margin:0 auto;padding:20px 16px 40px;min-height:100vh}
+.phone .hd{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:16px}
+.phone .hd .disp{font-size:20px}
+.pc{padding:22px}
+.pc h2{font-size:28px}
+.pc .clue{font-size:clamp(30px,10vw,48px);margin:10px 0 4px;text-align:left}
+.pc .q{font-size:20px;margin-top:6px}
+.pick{display:grid;gap:12px;margin-top:16px}
+.pick button{text-align:left;display:grid;grid-template-columns:auto 1fr;gap:12px;align-items:start;padding:16px;border-radius:16px;border:3px solid transparent;background:var(--card);color:var(--ink);font-size:17px;font-weight:600;cursor:pointer;box-shadow:0 4px 0 #0003;min-height:56px}
+.pick button .lt{font-family:"Bowlby One";background:var(--ink);color:var(--sun);border-radius:10px;width:34px;height:34px;display:grid;place-items:center}
+.pick button[aria-pressed=true]{border-color:var(--ink);background:var(--sun)}
+.result{font-size:clamp(34px,11vw,56px);text-align:center;margin:8px 0}
+.wait{text-align:center;padding:40px 10px}
+.wait .disp{font-size:30px}
+.count{font-size:13px;color:var(--cmute);text-align:right;margin-top:4px}
+@media(max-width:860px){.split,.lobby,.deck{grid-template-columns:1fr}.pcard{transform:none}}
+@media(max-width:600px){.brow{grid-template-columns:36px 1fr auto;padding:12px 14px}.brow .gain{display:none}.hbar .note{width:100%}}
+</style>
+</head>
+<body>
+<div id="boot" class="center"><div><h1 class="logo">Balder<span>dash</span></h1><p class="muted" id="bootmsg">Dealing the cards…</p></div></div>
+
+<div id="choose" class="center hide"><div>
+  <h1 class="logo">Balder<span>dash</span></h1>
+  <p class="muted" style="font-size:19px;margin:10px 0 26px">Which screen is this?</p>
+  <div style="display:flex;gap:14px;justify-content:center;flex-wrap:wrap">
+    <button class="btn ghost" data-act="be-host">Host on this screen (TV)</button>
+    <button class="btn" data-act="be-player">Join a game on this phone</button>
+  </div>
+</div></div>
+
+<div id="offline" class="center hide"><div style="max-width:560px">
+  <h1 class="logo">Balder<span>dash</span></h1>
+  <p style="font-size:19px" id="offTitle">Can't connect to the game server.</p>
+  <p class="muted" id="offMsg">Check your internet connection and reload the page.</p>
+</div></div>
+
+<!-- HOST -->
+<div id="host" class="hide">
+  <div class="htop">
+    <span class="disp" id="htitle">Balderdash Night</span>
+    <span class="muted small" id="hcode"></span><span class="muted small" id="hconn"></span>
+    <div class="tabs">
+      <button class="tab" data-act="tab-game" aria-pressed="true" id="tabGame">Game</button>
+      <button class="tab" data-act="tab-deck" aria-pressed="false" id="tabDeck">Prompts</button>
+      <button class="tab" data-act="restart" id="restartBtn">Restart</button>
+    </div>
+  </div>
+  <div id="vGame">
+    <div class="stage" id="stage"></div>
+    <div id="settingsWrap" class="hide" style="padding:0 max(3vw,16px) 24px">
+      <div class="card settings" id="settingsCard">
+        <h2 style="font-size:22px;margin-bottom:6px">Game settings</h2>
+        <div class="row"><label for="sRounds">Rounds</label><select id="sRounds"><option>3</option><option selected>5</option><option>7</option><option>10</option><option>15</option></select></div>
+        <div class="row"><label for="sTimer">Time limit per step</label><select id="sTimer"><option value="0">No timer</option><option value="60">60 sec</option><option value="90" selected>90 sec</option><option value="120">2 min</option><option value="180">3 min</option></select></div>
+        <div class="row"><label for="sBuzz"><b>Buzzballderdash</b><br><span class="small cmuted">Fool nobody and you drink</span></label><input type="checkbox" id="sBuzz"></div>
+        <div class="row" style="display:block"><label for="lapName"><b>Laptop players</b><br><span class="small cmuted">For anyone whose phone can't join. They type on this computer and their typing shows as dots.</span></label>
+          <div style="display:flex;gap:8px;margin-top:8px"><input type="text" id="lapName" maxlength="20" placeholder="Their name"><button class="btn sm" type="button" data-act="add-lap">Add</button></div></div>
+        <div class="row"><label for="sStart">Include starter words<br><span class="small cmuted">10 built-in obscure words</span></label><input type="checkbox" id="sStart"></div>
+      </div>
+    </div>
+    <div class="hbar" id="hbar"></div>
+  </div>
+  <div id="vDeck" class="hide wrap">
+    <div class="deck">
+      <div class="card form"><h2>Adding prompts</h2>
+        <p style="margin:10px 0 0">Prompts live in the game's files. To add, change or remove one, send the pictures or the changes to Claude and it will update the game.</p>
+        <p class="small cmuted" style="margin:10px 0 0">Tip: tap Play next on a prompt to make it come up in the next round.</p></div>
+      <div>
+        <div style="display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:12px">
+          <h2 style="font-size:26px">Your prompts</h2>
+          <span class="muted small" id="deckCount"></span>
+          <button class="link small" data-act="reset-used" style="margin-left:auto">Mark all unused</button>
+        </div>
+        <div class="list" id="deckList"></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div id="modal" class="modal hide" role="dialog" aria-modal="true"><div class="card" id="modalCard"></div></div>
+
+<!-- PLAYER -->
+<div id="player" class="hide"><div class="phone">
+  <div class="hd"><span class="disp" id="ptitle">Balderdash</span><span class="small muted" id="pme"></span></div>
+  <div id="pview"></div>
+</div></div>
+
+<script>
+{
+const $=s=>document.querySelector(s);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const norm=s=>String(s||'').toLowerCase().replace(/[^a-z0-9]+/g,' ').trim();
+const LS={get(k){try{return localStorage.getItem(k)}catch(e){return null}},set(k,v){try{localStorage.setItem(k,v)}catch(e){}}};
+const rid=()=>Math.random().toString(36).slice(2,9);
+const L=i=>String.fromCharCode(65+i);
+const CATS={word:{label:'Word',q:'What does this word mean?'},movie:{label:'Movie',q:"What's this movie called?"},book:{label:'Book',q:"What's this book called?"},album:{label:'Album',q:"What's this album called?"},other:{label:'Mystery',q:'What is it?'}};
+const STARTERS=[
+ ['Snollygoster','A shrewd, unprincipled person, especially a politician'],
+ ['Borborygmus','The rumbling sound of gas moving through the intestines'],
+ ['Gardyloo','A warning shout before throwing dirty water out of a window'],
+ ['Absquatulate','To leave suddenly without saying goodbye'],
+ ['Ultracrepidarian','Someone who gives opinions on things they know nothing about'],
+ ['Kakistocracy','Government run by the least qualified people'],
+ ['Bumfuzzle','To confuse or fluster someone'],
+ ['Cattywampus','Crooked, askew, or out of line'],
+ ['Widdershins','In a counterclockwise direction'],
+ ['Pettifogger','A petty lawyer who quibbles over trivial details']
+].map(([w,a],i)=>({id:'s'+i,cat:'word',clue:w,q:CATS.word.q,answer:a,img:'',starter:true}));
+
+let room=null,fdb=null,uid=null,CODE='',editor=false;
+let custom=[],online=new Set();
+const SC=document.getElementById('settingsCard');
+
+const show=id=>{for(const x of ['boot','choose','offline','host','player'])$('#'+x).classList.toggle('hide',x!==id)};
+
+/* ================= HOST ================= */
+const fresh=()=>({phase:'lobby',rid:'',n:0,total:5,timer:90,left:0,buzz:false,starters:false,prompt:null,answers:{},votes:{},opts:[],idx:0,players:{},used:[],last:{}});
+let game=fresh(),hostOn=false,bcT=0,saveBusy=false,saveAgain=false,flash='';
+
+function deck(){return (game.starters?STARTERS:[]).concat(custom)}
+function shuffle(a){for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a}
+function pick(){const u=deck().filter(p=>!game.used.includes(p.id));return u.length?u[Math.floor(Math.random()*u.length)]:null}
+
+function startRound(p){
+  p=p||pick();
+  if(!p){flash='Out of unused prompts. Add more, or mark all unused on the Prompts tab.';return sync()}
+  flash='';game.n++;game.rid=rid();
+  game.prompt={id:p.id,cat:p.cat,q:p.q||CATS[p.cat].q,clue:p.clue||'',img:p.img||'',answer:p.answer};
+  game.answers={};game.votes={};game.opts=[];game.idx=0;game.last={};
+  if(!game.used.includes(p.id))game.used.push(p.id);
+  game.phase='write';game.left=game.timer;sync();
+}
+function skipPrompt(){const p=pick();if(!p){flash='Out of unused prompts. Add more, or mark all unused on the Prompts tab.';return sync()}game.n--;startRound(p)}
+function lock(){
+  const real=norm(game.prompt.answer),groups=new Map();
+  for(const k in game.players)game.last[k]={pts:0,got:false,fooled:0,nailed:false};
+  for(const [k,t] of Object.entries(game.answers)){
+    if(!game.players[k])continue;
+    const n=norm(t);
+    if(n===real){game.last[k].nailed=true;game.last[k].pts+=2;game.players[k].score+=2;continue}
+    if(!groups.has(n))groups.set(n,{text:t,real:false,authors:[]});
+    groups.get(n).authors.push(k);
+  }
+  const opts=[...groups.values(),{text:game.prompt.answer,real:true,authors:[]}];
+  game.opts=shuffle(opts).map((o,i)=>({...o,id:'o'+i}));
+  game.phase='vote';game.left=game.timer;sync();
+}
+function voters(id){return Object.keys(game.votes).filter(k=>game.votes[k]===id)}
+function reveal(){
+  for(const [k,id] of Object.entries(game.votes)){
+    const o=game.opts.find(x=>x.id===id);if(!o||!game.players[k])continue;
+    game.last[k]=game.last[k]||{pts:0,got:false,fooled:0,nailed:false};
+    if(o.real){game.last[k].got=true;game.last[k].pts+=1;game.players[k].score+=1}
+    else for(const a of o.authors){if(a===k||!game.players[a])continue;game.last[a].fooled++;game.last[a].pts+=1;game.players[a].score+=1}
+  }
+  const fakes=game.opts.filter(o=>!o.real).sort((a,b)=>voters(a.id).length-voters(b.id).length);
+  game.opts=fakes.concat(game.opts.filter(o=>o.real));
+  game.idx=0;game.phase='reveal';game.left=0;sync();
+}
+function nextReveal(){if(game.idx<game.opts.length-1){game.idx++;sync()}else{game.phase='scores';sync()}}
+function nextRound(){if(game.n>=game.total){game.phase='final';sync()}else startRound()}
+function newGame(){const keep=game.players,used=game.used,s={total:game.total,timer:game.timer,buzz:game.buzz,starters:game.starters};game=Object.assign(fresh(),s,{used});for(const k in keep)game.players[k]={name:keep[k].name,score:0,local:!!keep[k].local};sync()}
+
+function drinkers(){
+  if(!game.buzz)return {drink:[],give:[]};
+  const drink=new Set();
+  for(const o of game.opts)if(!o.real&&!voters(o.id).length)o.authors.forEach(a=>drink.add(a));
+  const give=Object.keys(game.last).filter(k=>game.last[k].fooled>=2);
+  return {drink:[...drink],give};
+}
+function pub(){
+  const g=game,P=g.prompt,ph=g.phase;
+  const o={v:1,phase:ph,rid:g.rid,n:g.n,total:g.total,buzz:g.buzz,left:g.left,
+    players:Object.entries(g.players).map(([k,p])=>({k,name:p.name,score:p.score,on:online.has(k),
+      done:ph==='write'?!!g.answers[k]:ph==='vote'?(!!g.votes[k]||!!g.last[k]?.nailed):false}))};
+  if(P&&(ph==='write'||ph==='vote'||ph==='reveal'))Object.assign(o,{cat:P.cat,q:P.q,clue:P.clue});
+  if(ph==='vote'){o.opts=g.opts.map(x=>({id:x.id,text:x.text,a:x.authors}));o.nailed=Object.keys(g.last).filter(k=>g.last[k].nailed)}
+  if(ph==='reveal'||ph==='scores'){o.opts=g.opts.map(x=>({id:x.id,text:x.text,real:x.real,a:x.authors,vs:voters(x.id)}));o.idx=g.idx;o.last=g.last;o.d=drinkers()}
+  return o;
+}
+function broadcast(){
+  if(!room)return;clearTimeout(bcT);
+  bcT=setTimeout(()=>{const d=pub();d.ts=Date.now();room.emit('state',d).catch(()=>{})},120);
+}
+function save(){if(CODE)LS.set('bd-host',JSON.stringify({code:CODE,game}))}
+let saveT=0;
+function sync(){renderHost();broadcast();clearTimeout(saveT);saveT=setTimeout(save,800)}
+
+function onHostPeers(){
+  const nowOn=new Set();let ch=false;
+  for(const p of room.peers()){
+    if(p.kind!=='viewer'||p.sameTab)continue;
+    const pr=p.presence||{};if(pr.role!=='player')continue;
+    const name=String(pr.name||'').trim().slice(0,20);if(!name)continue;
+    const k=p.by||p.peer;nowOn.add(k);
+    if(!game.players[k]){game.players[k]={name,score:0};ch=true}
+    else if(game.players[k].name!==name){game.players[k].name=name;ch=true}
+    if(game.phase==='write'&&pr.r===game.rid&&typeof pr.ans==='string'){
+      const a=pr.ans.trim().slice(0,220);if(a&&game.answers[k]!==a){game.answers[k]=a;ch=true}}
+    if(game.phase==='vote'&&pr.vr===game.rid&&typeof pr.vote==='string'){
+      const o=game.opts.find(x=>x.id===pr.vote);
+      if(o&&!o.authors.includes(k)&&!game.last[k]?.nailed&&game.votes[k]!==pr.vote){game.votes[k]=pr.vote;ch=true}}
+  }
+  const diff=nowOn.size!==online.size||[...nowOn].some(k=>!online.has(k));
+  for(const k in game.players)if(game.players[k].local)nowOn.add(k);
+  online=nowOn;
+  if(ch)sync();else if(diff){renderHost();broadcast()}
+}
+
+const nm=k=>esc(game.players[k]?.name||'Someone');
+function promptCard(P,small){
+  return `<div class="card pcard"><span class="cat">${esc(CATS[P.cat]?.label||'Mystery')}</span>
+  ${P.img?`<img src="images/${encodeURIComponent(P.img)}" alt="">`:''}
+  ${P.clue?`<div class="clue">${esc(P.clue)}</div>`:''}
+  <div class="q">${esc(P.q)}</div></div>`;
+}
+function strip(mode){
+  const ks=Object.keys(game.players);
+  if(!ks.length)return `<div class="strip"><span class="chip off">Waiting for players to join…</span></div>`;
+  const p=pub().players;
+  return `<div class="strip">${p.map(x=>`<span class="chip ${x.done?'done':''} ${x.on?'':'off'} ${game.players[x.k]?.local?'lp':''}">${esc(x.name)} ${game.phase==='lobby'?'':`<span class="sc">${x.done?'✓':'…'}</span>`}${game.phase==='lobby'?`<button data-act="kick" data-k="${esc(x.k)}" aria-label="Remove ${esc(x.name)}">×</button>`:''}</span>`).join('')}</div>`;
+}
+function optCard(o,i,showWho){
+  const vs=voters(o.id);
+  return `<div class="opt ${showWho&&o.real?'real':''} ${showWho&&i===game.idx?'enter':''}"><span class="lt">${L(game.opts.indexOf(o))}</span><div>
+   ${showWho&&o.real?'<span class="stamp">The real answer</span><br>':''}${esc(o.text)}</div>
+   ${showWho?`<div class="who">${o.real?'':`Written by <b>${o.authors.map(nm).join(', ')}</b> · `}${vs.length?`${o.real?'Guessed by':'Fooled'} <b>${vs.map(nm).join(', ')}</b>`:(o.real?'Nobody found it':'Fooled nobody')}</div>`:''}</div>`;
+}
+function renderHost(){
+  if(!hostOn)return;
+  const g=game,P=g.prompt,ph=g.phase;let h='',bar='';
+  $('#htitle').textContent=g.buzz?'Buzzballderdash':'Balderdash Night';
+  const meta=`<div class="meta"><span>Round ${g.n} of ${g.total}</span><span class="muted">${esc(CATS[P?.cat]?.label||'')}</span><span class="timer" id="tm">${g.left>0?fmt(g.left):''}</span></div>`;
+  const nP=Object.keys(g.players).length,online_n=[...online].filter(k=>g.players[k]).length;
+  if(ph==='lobby'){
+    h=`<div class="lobby"><div><h1 class="logo">${g.buzz?'Buzz<span>ball</span>derdash':'Balder<span>dash</span>'}</h1>
+    <div class="joinbox"><div id="qrSlot" class="qr"></div><div><div class="small muted">Scan, or go to</div><div class="joinurl">${esc(joinHost())}</div><div class="small muted" style="margin-top:8px">Room code</div><div class="code">${esc(CODE)}</div></div></div>
+    <ol class="steps"><li>Type your name and tap Join.</li><li>Watch this screen. Write fakes on your phone that fool everyone.</li></ol>
+    ${strip()}</div>
+    <div><div class="card" style="padding:24px"><h2 style="font-size:24px">How scoring works</h2>
+    <p style="margin:10px 0 0">Pick the real answer: <b>+1</b>. Each person your fake fools: <b>+1</b>. Write the real answer yourself: <b>+2</b>.</p>
+    ${g.buzz?'<p style="margin:10px 0 0"><b>Buzzballderdash:</b> if your fake fools nobody, you drink. Fool two or more and you hand out a drink.</p>':''}
+    <p class="small cmuted" style="margin:12px 0 0">${deck().filter(p=>!g.used.includes(p.id)).length} unused prompts ready.</p></div><div id="setSlot" style="margin-top:20px"></div></div></div>`;
+    bar=`<span class="note">${online_n} player${online_n===1?'':'s'} here</span><span class="sp"></span><button class="btn" data-act="start" ${nP?'':'disabled'}>Start game</button>`;
+  }else if(ph==='write'){
+    const n=Object.keys(g.answers).length,all=online_n&&[...online].every(k=>!g.players[k]||g.answers[k]);
+    h=meta+`<div class="solo">${promptCard(P)}</div>${strip()}`;
+    bar=`<span class="note">${all?'Everyone’s in!':`${n} of ${nP} answers in`}</span>${lapBtns('write')}<span class="sp"></span><button class="btn ghost" data-act="skip">Skip this prompt</button><button class="btn" data-act="lock" ${n?'':'disabled'}>Lock answers</button>`;
+  }else if(ph==='vote'){
+    const n=Object.keys(g.votes).length,need=nP-Object.values(g.last).filter(x=>x.nailed).length;
+    const nailed=Object.keys(g.last).filter(k=>g.last[k].nailed);
+    h=meta+`<div class="split">${promptCard(P,1)}<div><h2 style="font-size:clamp(22px,2.4vw,38px);margin-bottom:14px">Which one is real? Vote on your phone.</h2><div class="opts">${g.opts.map((o,i)=>optCard(o,i,false)).join('')}</div>
+    ${nailed.length?`<p class="drinks">${nailed.map(nm).join(', ')} wrote the real answer. <b>+2</b> and no vote this round.</p>`:''}</div></div>${strip()}`;
+    bar=`<span class="note">${n} of ${need} votes in</span>${lapBtns('vote')}<span class="sp"></span><button class="btn" data-act="reveal" ${n?'':'disabled'}>Reveal answers</button>`;
+  }else if(ph==='reveal'){
+    const shown=g.opts.slice(0,g.idx+1),done=g.idx>=g.opts.length-1,d=drinkers();
+    h=meta+`<div class="split">${promptCard(P,1)}<div><div class="opts" style="grid-template-columns:1fr">${shown.map((o,i)=>optCard(o,i,true)).join('')}</div>
+    ${done&&g.buzz&&(d.drink.length||d.give.length)?`<div class="drinks">${d.drink.length?`🍺 Nobody fell for it: <b>${d.drink.map(nm).join(', ')}</b> drink${d.drink.length===1?'s':''}.`:''}${d.give.length?`${d.drink.length?'<br>':''}Master bluffer${d.give.length===1?'':'s'}: <b>${d.give.map(nm).join(', ')}</b> hand${d.give.length===1?'s':''} out a drink.`:''}</div>`:''}</div></div>`;
+    bar=`<span class="note">${done?'That’s the truth.':`${g.opts.length-g.idx-1} more to reveal`}</span><span class="sp"></span><button class="btn" data-act="next">${done?'Show scores':'Reveal next'}</button>`;
+  }else if(ph==='scores'||ph==='final'){
+    const rows=Object.entries(g.players).sort((a,b)=>b[1].score-a[1].score);
+    const fin=ph==='final';
+    h=(fin?`<h1 class="big disp" style="margin-top:10px">${rows[0]?`${esc(rows[0][1].name)} wins!`:'Game over'}</h1>`:`<h1 class="big disp" style="margin-top:10px">Scores after round ${g.n}</h1>`)+
+      `<div class="board">${rows.map(([k,p],i)=>`<div class="brow ${i===0?'first':''}"><span class="rk">${i+1}</span><span>${esc(p.name)}</span><span class="gain">${!fin&&g.last[k]?.pts?'+'+g.last[k].pts:''}</span><span class="pts">${p.score}</span></div>`).join('')}</div>`;
+    bar=fin?`<span class="sp"></span><button class="btn" data-act="newgame">New game</button>`:`<span class="note">${g.total-g.n} round${g.total-g.n===1?'':'s'} left</span><span class="sp"></span><button class="btn ghost" data-act="end">End game now</button><button class="btn" data-act="nextround">${g.n>=g.total?'Final results':'Next round'}</button>`;
+  }
+  if(flash)h=`<div class="drinks" style="margin:0 0 16px">${esc(flash)}</div>`+h;
+  const sc=SC;$('#stage').innerHTML=h;$('#hbar').innerHTML=bar;const slot=$('#setSlot');if(slot&&sc)slot.appendChild(sc);placeQR();
+}
+function lapBtns(mode){
+  const ks=Object.keys(game.players).filter(k=>game.players[k].local&&!(mode==='vote'&&game.last[k]?.nailed));
+  if(!ks.length)return '';
+  return `<span class="lap">${ks.map(k=>{const done=mode==='write'?!!game.answers[k]:!!game.votes[k];
+    return `<button class="btn sm ${done?'white':''}" data-act="lap-${mode}" data-k="${esc(k)}">${done?'✓ ':''}${mode==='write'?'Answer':'Vote'}: ${esc(game.players[k].name)}</button>`}).join('')}</span>`;
+}
+function closeModal(){$('#modal').classList.add('hide');$('#modalCard').innerHTML=''}
+function lapWrite(k){
+  const p=game.players[k];if(!p||game.phase!=='write')return;
+  $('#modalCard').innerHTML=`<h2 style="font-size:26px">${esc(p.name)}, type your fake</h2>
+  <p class="small cmuted" style="margin:6px 0 0">Your typing shows as dots so the TV can't see it.${game.answers[k]?' This replaces your earlier answer.':''}</p>
+  <form id="lapF"><label class="f" for="lapAns">Your fake answer</label>
+  <input type="password" id="lapAns" maxlength="220" autocomplete="off" data-lpignore="true" data-1p-ignore spellcheck="false">
+  <div style="display:flex;gap:10px;margin-top:16px;flex-wrap:wrap"><button class="btn" type="submit">Lock it in</button><button class="btn ghost" type="button" data-act="close-modal" style="color:var(--ink);box-shadow:inset 0 0 0 2px #1b1210">Cancel</button></div></form>`;
+  $('#modal').classList.remove('hide');$('#lapAns').focus();
+  $('#lapF').onsubmit=e=>{e.preventDefault();const t=$('#lapAns').value.trim().slice(0,220);if(!t)return;if(game.phase==='write'){game.answers[k]=t;sync()}closeModal()};
+}
+function lapVote(k){
+  const p=game.players[k];if(!p||game.phase!=='vote')return;
+  const opts=game.opts.map((o,i)=>({o,i}));
+  $('#modalCard').innerHTML=`<h2 style="font-size:26px">${esc(p.name)}, which one is real?</h2>
+  <p class="small cmuted" style="margin:6px 0 0">Pick a letter from the TV. You can't vote for your own.</p>
+  <p class="small" id="lapWarn" role="status" style="margin:8px 0 0;min-height:1.4em"></p><div class="opick">${opts.map(x=>`<button data-act="lap-pick" data-k="${esc(k)}" data-id="${esc(x.o.id)}">${L(x.i)}</button>`).join('')}</div>
+  <div style="margin-top:16px"><button class="btn ghost" type="button" data-act="close-modal" style="color:var(--ink);box-shadow:inset 0 0 0 2px #1b1210">Cancel</button></div>`;
+  $('#modal').classList.remove('hide');
+}
+function addLap(){
+  const n=$('#lapName').value.trim().slice(0,20);if(!n)return;
+  game.players['L'+rid()]={name:n,score:0,local:true};$('#lapName').value='';
+  for(const k in game.players)if(game.players[k].local)online.add(k);
+  sync();
+}
+const fmt=s=>Math.floor(s/60)+':'+String(s%60).padStart(2,'0');
+
+function renderDeck(){
+  const used=new Set(game.used);
+  $('#deckCount').textContent=`${custom.length} yours${game.starters?' + 10 starters':''}`;
+  const rows=deck().map(p=>`<div class="item"><div class="th">${p.img?`<img src="images/${encodeURIComponent(p.img)}" alt="">`:esc(p.clue||'?')}</div>
+   <div><div class="t">${esc(p.clue||CATS[p.cat]?.label)}${used.has(p.id)?'<span class="used">Played</span>':''}</div><div class="a">${esc(p.answer)}</div></div>
+   <div style="display:flex;gap:4px;flex-wrap:wrap;justify-content:flex-end">${game.phase==='lobby'||game.phase==='scores'?`<button class="link small" data-act="playthis" data-id="${esc(p.id)}">Play next</button>`:''}${p.starter||p.fixed?'':`<button class="link small" data-act="editp" data-id="${esc(p.id)}">Edit</button><button class="link small" data-act="del" data-id="${esc(p.id)}">Delete</button>`}</div></div>`);
+  $('#deckList').innerHTML=rows.join('')||'<p class="muted">No prompts yet. Add your first one.</p>';
+}
+
+async function shrink(file){
+  try{const b=await createImageBitmap(file),s=Math.min(1,1600/Math.max(b.width,b.height)),c=document.createElement('canvas');
+    c.width=Math.round(b.width*s);c.height=Math.round(b.height*s);c.getContext('2d').drawImage(b,0,0,c.width,c.height);
+    return await new Promise(r=>c.toBlob(x=>r(x||file),'image/jpeg',.86));}catch(e){return file}
+}
+const CODE_CHARS='ABCDEFGHJKMNPQRSTUVWXYZ';
+function joinURL(){return location.origin+location.pathname+'?room='+CODE}
+function joinHost(){return (location.host+location.pathname).replace(/index\.html$/,'').replace(/\/$/,'')}
+let qrFor='';const QR=document.createElement('div');
+function placeQR(){
+  const slot=$('#qrSlot');if(!slot||!CODE)return;
+  if(qrFor!==CODE&&typeof QRCode!=='undefined'){QR.innerHTML='';try{new QRCode(QR,{text:joinURL(),width:340,height:340,correctLevel:QRCode.CorrectLevel.M})}catch(e){}qrFor=CODE}
+  slot.appendChild(QR);
+}
+function decodeA(x){try{return new TextDecoder().decode(Uint8Array.from(atob(x),c=>c.charCodeAt(0))).split('').reverse().join('')}catch(e){return ''}}
+function loadPrompts(){return new Promise(r=>{const sc=document.createElement('script');sc.src='prompts.js?v='+Date.now();sc.onload=()=>{custom=(window.PROMPTS||[]).map(p=>({id:p.id,cat:p.cat,clue:p.clue||'',q:p.q,answer:decodeA(p.a),img:p.img||'',fixed:true}));r()};sc.onerror=()=>r();document.head.appendChild(sc)})}
+async function claimRoom(){
+  let saved=null;try{saved=JSON.parse(LS.get('bd-host')||'null')}catch(e){}
+  if(saved&&saved.code){
+    const h=(await fdb.ref('rooms/'+saved.code+'/host').get()).val();
+    if(h===uid){CODE=saved.code;if(saved.game&&saved.game.players)game=Object.assign(fresh(),saved.game);return}
+  }
+  for(let t=0;t<20;t++){
+    const c=Array.from({length:4},()=>CODE_CHARS[Math.floor(Math.random()*CODE_CHARS.length)]).join('');
+    const res=await fdb.ref('rooms/'+c+'/host').transaction(cur=>cur===null?uid:undefined);
+    if(res.committed&&res.snapshot.val()===uid){CODE=c;await fdb.ref('rooms/'+c+'/created').set(Date.now());return}
+  }
+  throw new Error('no room');
+}
+async function startHost(){
+  hostOn=true;show('host');$('#stage').innerHTML='<p class="muted">Setting up your room…</p>';
+  await loadPrompts();
+  try{await claimRoom()}catch(e){show('offline');$('#offTitle').textContent='Couldn’t create a game room.';$('#offMsg').textContent='Check that Firebase is set up (Anonymous sign-in on, database rules pasted) and reload.';return}
+  room=makeRoom(CODE);
+  $('#hcode').textContent='Room '+CODE;
+  $('#sRounds').value=String(game.total);$('#sTimer').value=String(game.timer);$('#sBuzz').checked=game.buzz;$('#sStart').checked=game.starters;
+  room.onPeers(onHostPeers);room.onConnection(c=>{$('#hconn').textContent=c?'':' · Reconnecting…'});
+  setInterval(()=>{
+    if((game.phase==='write'||game.phase==='vote')&&game.left>0){
+      game.left--;const t=$('#tm');if(t)t.textContent=game.left>0?fmt(game.left):"Time's up";
+      if(game.left===0){if(game.phase==='write'&&Object.keys(game.answers).length)lock();else if(game.phase==='vote'&&Object.keys(game.votes).length)reveal()}
+    }
+  },1000);
+  setInterval(broadcast,5000);
+  renderHost();renderDeck();broadcast();
+}
+for(const [id,key,fn] of [['#sRounds','total',v=>+v],['#sTimer','timer',v=>+v],['#sBuzz','buzz',(v,e)=>e.checked],['#sStart','starters',(v,e)=>e.checked]])
+  $(id).addEventListener('change',e=>{game[key]=fn(e.target.value,e.target);sync();renderDeck()});
+$('#lapName').addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();addLap()}});
+
+/* ================= PLAYER ================= */
+let P=null,heard=0,myName=LS.get('bd-name')||'',joined=false,sig='',mine={rid:'',ans:'',vote:''};
+function myKey(){return uid}
+function join(name){
+  myName=name.trim().slice(0,20);if(!myName)return;LS.set('bd-name',myName);joined=true;
+  room.presence({role:'player',name:myName}).catch(()=>{});renderPlayer(true);
+  try{history.replaceState(null,'',location.pathname+'?room='+CODE)}catch(e){}
+}
+function renderPlayer(force){
+  if(hostOn)return;
+  const v=$('#pview');
+  $('#ptitle').textContent=P&&P.buzz?'Buzzballderdash':'Balderdash';
+  $('#pme').textContent=joined?myName+' · Room '+CODE:'';
+  const k=myKey(),me=P&&P.players?P.players.find(x=>x.k===k):null;
+  const ph=!joined?'join':!P||Date.now()-heard>16000?'nohost':P.phase;
+  const s=[ph,P&&P.rid,P&&P.idx,mine.rid===P?.rid&&mine.ans?'sub':'',mine.vote,me&&me.done,P&&P.n].join('|');
+  if(!force&&s===sig)return;sig=s;
+  let h='';
+  if(ph==='join'){
+    h=`<form class="card pc" id="joinF"><h2>Join the game</h2><label class="f" for="jc">Room code</label><input type="text" id="jc" maxlength="4" autocomplete="off" autocapitalize="characters" spellcheck="false" style="text-transform:uppercase;letter-spacing:.2em;font-weight:800" value="${esc(pendingCode)}"><p class="small" id="jerr" role="status" style="color:#b3261e;margin:6px 0 0;min-height:1.2em">${esc(joinErr)}</p><label class="f" for="jn" style="margin-top:6px">Your name</label><input type="text" id="jn" maxlength="20" autocomplete="nickname" value="${esc(myName)}"><button class="btn" style="width:100%;margin-top:16px" type="submit" ${joining?'disabled':''}>${joining?'Joining…':'Join'}</button></form>`;
+  }else if(ph==='nohost'){
+    h=`<div class="card pc wait"><div class="disp">You're in, ${esc(myName)}.</div><p class="cmuted">Waiting for the host's TV screen… If this doesn't change, check the room code on the TV.</p><button class="link small" data-act="rename">Change name</button></div>`;
+  }else if(ph==='lobby'){
+    h=`<div class="card pc wait"><div class="disp">You're in!</div><p class="cmuted">Watch the TV. The game starts soon.</p><p class="small cmuted">${P.players.length} player${P.players.length===1?'':'s'} joined</p><button class="link small" data-act="rename">Change name</button></div>`;
+  }else if(ph==='write'){
+    const sub=mine.rid===P.rid&&mine.ans;
+    h=`<div class="card pc"><span class="stamp">Round ${P.n} of ${P.total} · ${esc(CATS[P.cat]?.label||'')}</span>${P.clue?`<div class="clue">${esc(P.clue)}</div>`:''}<div class="q">${esc(P.q)}</div>
+    ${sub?`<p style="margin-top:16px">Locked in: <b>${esc(mine.ans)}</b></p><p class="small cmuted">You can change it until the host locks answers.</p><button class="btn white" style="box-shadow:inset 0 0 0 2px #1b1210" data-act="edit">Edit my answer</button>`:
+    `<form id="ansF"><label class="f" for="ans">Your fake answer</label><textarea id="ans" maxlength="220" placeholder="Make it sound real…">${esc(mine.rid===P.rid?mine.draft||'':'')}</textarea><div class="count" id="cnt"></div><button class="btn" style="width:100%;margin-top:10px" type="submit">Submit</button></form>`}</div>`;
+  }else if(ph==='vote'){
+    const nailed=(P.nailed||[]).includes(k);
+    const opts=(P.opts||[]).map((o,i)=>({...o,i})).filter(o=>!(o.a||[]).includes(k));
+    h=nailed?`<div class="card pc wait"><div class="disp">You wrote the real answer!</div><p>+2 points. Sit back while everyone else votes.</p></div>`:
+     `<div class="card pc"><h2>Which one is real?</h2><p class="small cmuted">Your own answer is hidden. You can change your vote until the reveal.</p></div>
+     <div class="pick">${opts.map(o=>`<button data-act="vote" data-id="${esc(o.id)}" aria-pressed="${mine.rid===P.rid&&mine.vote===o.id}"><span class="lt">${L(o.i)}</span><span>${esc(o.text)}</span></button>`).join('')}</div>`;
+  }else if(ph==='reveal'||ph==='scores'){
+    const done=ph==='scores'||P.idx>=(P.opts||[]).length-1,r=P.last&&P.last[k];
+    if(!done||!r)h=`<div class="card pc wait"><div class="disp">Eyes on the TV</div><p class="cmuted">The answers are being revealed…</p></div>`;
+    else{
+      const dr=P.d&&P.d.drink.includes(k),gv=P.d&&P.d.give.includes(k);
+      const lines=[r.nailed?'You wrote the real answer: +2':'',r.got?'You found the real answer: +1':(!r.nailed&&P.opts.some(o=>(o.vs||[]).includes(k))?'You got fooled.':''),r.fooled?`You fooled ${r.fooled} ${r.fooled===1?'person':'people'}: +${r.fooled}`:''].filter(Boolean);
+      h=`<div class="card pc"><div class="result disp">+${r.pts}</div>${lines.map(l=>`<p style="margin:6px 0;text-align:center">${esc(l)}</p>`).join('')}
+      ${dr?'<div class="drinks" style="text-align:center">🍺 Nobody fell for yours. <b>Drink!</b></div>':''}${gv?'<div class="drinks" style="text-align:center">Master bluffer. <b>Hand out a drink.</b></div>':''}
+      ${me?`<p class="small cmuted" style="text-align:center;margin-top:14px">Your total: <b>${me.score}</b></p>`:''}</div>`;
+    }
+  }else if(ph==='final'){
+    const rows=[...P.players].sort((a,b)=>b.score-a.score),pos=rows.findIndex(x=>x.k===k);
+    h=`<div class="card pc wait"><div class="disp">${pos===0?'You win!':'Game over'}</div><p>${pos>=0?`You finished #${pos+1} with ${rows[pos].score} points.`:''}</p><p class="cmuted small">${rows[0]?`${esc(rows[0].name)} wins with ${rows[0].score}.`:''}</p></div>`;
+  }
+  v.innerHTML=h;
+  const a=$('#ans');if(a){const c=()=>{$('#cnt').textContent=a.value.length+'/220';mine.draft=a.value;mine.rid=P.rid};a.addEventListener('input',c);c()}
+}
+let pendingCode='',joinErr='',joining=false,pInt=0;
+function norm1(d){
+  d.players=Array.isArray(d.players)?d.players:Object.values(d.players||{});d.opts=Array.isArray(d.opts)?d.opts:Object.values(d.opts||{});
+  d.opts.forEach(o=>{o.a=o.a?Object.values(o.a):[];o.vs=o.vs?Object.values(o.vs):[]});
+  d.nailed=d.nailed?Object.values(d.nailed):[];d.last=d.last||{};
+  d.d=d.d||{};d.d.drink=d.d.drink?Object.values(d.d.drink):[];d.d.give=d.d.give?Object.values(d.d.give):[];
+  return d;
+}
+function startPlayer(){
+  show('player');
+  const q=new URLSearchParams(location.search).get('room');
+  pendingCode=(q||LS.get('bd-code')||'').toUpperCase().replace(/[^A-Z]/g,'').slice(0,4);
+  if(q&&myName)connectAndJoin(pendingCode,myName);else renderPlayer(true);
+  if(!pInt)pInt=setInterval(()=>renderPlayer(),3000);
+}
+async function connectAndJoin(code,name){
+  code=String(code||'').toUpperCase().replace(/[^A-Z]/g,'');name=String(name||'').trim();
+  pendingCode=code;myName=name||myName;
+  if(code.length!==4){joinErr='Enter the 4-letter code from the TV.';return renderPlayer(true)}
+  if(!name){joinErr='Type your name.';return renderPlayer(true)}
+  joining=true;joinErr='';renderPlayer(true);
+  try{
+    const h=(await fdb.ref('rooms/'+code+'/host').get()).val();
+    if(!h){joining=false;joinErr='No game with that code. Check the TV.';return renderPlayer(true)}
+  }catch(e){joining=false;joinErr='Couldn’t connect. Check your internet and try again.';return renderPlayer(true)}
+  joining=false;
+  if(!room||CODE!==code){
+    CODE=code;LS.set('bd-code',code);P=null;mine={rid:'',ans:'',vote:''};
+    room=makeRoom(code);
+    room.on('state',m=>{if(!m.data||m.data.v!==1)return;const d=norm1(m.data);
+      if(P&&P.rid!==d.rid){mine={rid:d.rid,ans:'',vote:'',draft:''}}
+      P=d;heard=Date.now();renderPlayer()});
+  }
+  join(name);
+}
+
+/* ---------- Firebase room adapter ---------- */
+function makeRoom(code){
+  const base=fdb.ref('rooms/'+code);let players={},connected=false;const pf=[],cf=[],mine={};
+  const peers=()=>Object.entries(players).filter(([k,v])=>v&&v.on).map(([k,v])=>({peer:k,by:k,isMe:k===uid,sameTab:k===uid,kind:'viewer',guest:false,presence:v}));
+  base.child('players').on('value',s=>{players=s.val()||{};const ps=peers();pf.forEach(f=>f({peers:ps}))});
+  const me=()=>base.child('players/'+uid);
+  fdb.ref('.info/connected').on('value',s=>{connected=!!s.val();cf.forEach(f=>f(connected));
+    if(connected&&Object.keys(mine).length){me().onDisconnect().update({on:false});me().update(Object.assign({},mine,{on:true}))}});
+  return {
+    peers,
+    onPeers(f){pf.push(f);setTimeout(()=>f({peers:peers()}));return()=>{}},
+    onConnection(f){cf.push(f);setTimeout(()=>f(connected));return()=>{}},
+    presence(patch){
+      if(patch.role==='host')return Promise.resolve();
+      for(const k in patch){if(patch[k]===null)delete mine[k];else mine[k]=patch[k]}
+      me().onDisconnect().update({on:false});
+      return me().update(Object.assign({},patch,{on:true,t:Date.now()}));
+    },
+    emit(t,d){return t==='state'?base.child('state').set(JSON.parse(JSON.stringify(d))):Promise.resolve()},
+    on(t,f){if(t==='state')base.child('state').on('value',s=>{const v=s.val();if(v)f({data:v,sameTab:false})});return()=>{}}
+  };
+}
+
+/* ================= EVENTS ================= */
+document.addEventListener('submit',e=>{
+  if(e.target.id==='joinF'){e.preventDefault();connectAndJoin($('#jc').value,$('#jn').value)}
+  if(e.target.id==='ansF'){e.preventDefault();const t=$('#ans').value.trim().slice(0,220);if(!t)return;mine={rid:P.rid,ans:t,vote:'',draft:t};room.presence({r:P.rid,ans:t}).catch(()=>{});renderPlayer(true)}
+});
+document.addEventListener('click',e=>{
+  const b=e.target.closest('[data-act]');if(!b)return;const a=b.dataset.act;
+  ({
+    'be-host':startHost,
+    'be-player':startPlayer,
+    'tab-game':()=>{$('#vGame').classList.remove('hide');$('#vDeck').classList.add('hide');$('#tabGame').setAttribute('aria-pressed','true');$('#tabDeck').setAttribute('aria-pressed','false')},
+    'tab-deck':()=>{$('#vDeck').classList.remove('hide');$('#vGame').classList.add('hide');$('#tabDeck').setAttribute('aria-pressed','true');$('#tabGame').setAttribute('aria-pressed','false');renderDeck()},
+    start:()=>{game.n=0;startRound()},skip:skipPrompt,lock,reveal,next:nextReveal,nextround:nextRound,newgame:newGame,
+    end:()=>{game.phase='final';sync()},
+    restart:()=>{if(!b.dataset.arm){b.dataset.arm='1';b.textContent='Tap again to restart';setTimeout(()=>{delete b.dataset.arm;b.textContent='Restart'},4000);return}delete b.dataset.arm;b.textContent='Restart';game.used=[];newGame();$('#tabGame').click()},
+    kick:()=>{delete game.players[b.dataset.k];sync()},
+    'add-lap':addLap,
+    'lap-write':()=>lapWrite(b.dataset.k),'lap-vote':()=>lapVote(b.dataset.k),
+    'lap-pick':()=>{const k=b.dataset.k,o=game.opts.find(x=>x.id===b.dataset.id);if(o&&o.authors.includes(k)){$('#lapWarn').textContent='Pick a different letter.';return}if(game.phase==='vote'&&o){game.votes[k]=o.id;sync()}closeModal()},
+    'close-modal':closeModal,
+    'reset-used':()=>{game.used=[];sync();renderDeck()},
+    playthis:()=>{const p=deck().find(x=>x.id===b.dataset.id);if(!p)return;if(game.phase==='lobby')game.n=0;startRound(p);$('#tabGame').click()},
+    rename:()=>{joined=false;room.presence({role:null,name:null}).catch(()=>{});renderPlayer(true)},
+    edit:()=>{mine.ans='';renderPlayer(true)},
+    vote:()=>{mine.rid=P.rid;mine.vote=b.dataset.id;room.presence({vr:P.rid,vote:b.dataset.id}).catch(()=>{});renderPlayer(true)}
+  })[a]?.();
+});
+
+/* ================= BOOT ================= */
+(async()=>{
+  const cfg=window.FIREBASE_CONFIG;
+  if(typeof firebase==='undefined'){show('offline');return}
+  if(!cfg||!cfg.apiKey||/PASTE/.test(cfg.apiKey)){show('offline');$('#offTitle').textContent='Almost ready.';$('#offMsg').textContent='The game needs its Firebase settings in firebase-config.js.';return}
+  try{
+    firebase.initializeApp(cfg);fdb=firebase.database();
+    const cred=firebase.auth().currentUser||await new Promise((res,rej)=>{const un=firebase.auth().onAuthStateChanged(u=>{if(u){un();res(u)}});firebase.auth().signInAnonymously().catch(rej)});
+    uid=cred.uid;
+  }catch(e){show('offline');$('#offTitle').textContent='Can’t connect to the game server.';$('#offMsg').textContent='Check your internet and reload. (Host: make sure Anonymous sign-in is turned on in Firebase.)';return}
+  const q=new URLSearchParams(location.search);
+  if(q.get('room'))startPlayer();
+  else if(location.hash==='#host')startHost();
+  else show('choose');
+})();
+}
+</script>
+</body>
+</html>
