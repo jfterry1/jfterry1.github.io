@@ -23,5 +23,7 @@ window.PROMPTS = [
   {"id": "p-maryanderson", "cat": "other", "clue": "", "q": "What's her name, and what did she invent?", "a": "cmVwaXcgZGxlaWhzZG5pdyBlaHQgZGV0bmV2bmkgb2h3ICxub3NyZWRuQSB5cmFN", "img": "maryanderson.jpg"},
   {"id": "p-oldtractors", "cat": "book", "clue": "", "q": "What's this book called?", "a": "bWVoVCBldm9MIG9oVyBuZU0gZWh0IGRuYSBzcm90Y2FyVCBkbE8=", "img": "oldtractors.jpg"},
   {"id": "p-troutmask", "cat": "album", "clue": "", "q": "What's this album called?", "a": "YWNpbHBlUiBrc2FNIHR1b3JU", "img": "troutmask.jpg"},
-  {"id": "p-wallyamos", "cat": "other", "clue": "", "q": "What's his name, and what did he found?", "a": "c2Vpa29vYyBzb21BIHN1b21hRiBkZXRyYXRzIGVoICxzb21BIHlsbGFX", "img": "wallyamos.jpg"}
+  {"id": "p-wallyamos", "cat": "other", "clue": "", "q": "What's his name, and what did he found?", "a": "c2Vpa29vYyBzb21BIHN1b21hRiBkZXRyYXRzIGVoICxzb21BIHlsbGFX", "img": "wallyamos.jpg"},
+  {"id": "h-spypigeon", "cat": "other", "clue": "", "q": "Fill in the blank: what did India finally release in this real headline?", "a": "bm9lZ2lwIHlwcyBlc2VuaWhDIGRldGNlcHN1cyBB", "img": "pigeon.png"},
+  {"id": "c-orangutan", "cat": "other", "clue": "", "q": "What's this chess opening called? (White moved the pawn to b4)", "a": "Z25pbmVwTyBuYXR1Z25hck8gZWhU", "img": "orangutan.jpg"}
 ];
