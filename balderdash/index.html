@@ -83,7 +83,8 @@ label.f{display:block;font-weight:600;margin:14px 0 6px;font-size:15px}
 .hbar .note{font-weight:600}
 .hbar .sp{flex:1}
 .lap{display:flex;gap:8px;flex-wrap:wrap}
-.btn.sm{min-height:44px;padding:8px 14px;font-size:15px}
+.btn.sm{min-height:40px;padding:6px 12px;font-size:14px}
+.lap{gap:6px}
 .modal{position:fixed;inset:0;background:#000b;display:grid;place-items:center;padding:20px;z-index:50}
 .modal .card{width:min(560px,100%);padding:24px}
 .modal .opick{display:grid;grid-template-columns:repeat(auto-fill,minmax(64px,1fr));gap:10px;margin-top:14px}
@@ -143,6 +144,38 @@ label.f{display:block;font-weight:600;margin:14px 0 6px;font-size:15px}
 .count{font-size:13px;color:var(--cmute);text-align:right;margin-top:4px}
 @media(max-width:860px){.split,.lobby,.deck{grid-template-columns:1fr}.pcard{transform:none}}
 @media(max-width:600px){.brow{grid-template-columns:36px 1fr auto;padding:12px 14px}.brow .gain{display:none}.hbar .note{width:100%}}
+/* TV fit: on big screens the host view is exactly one screen tall; the stage shrinks to fit (see fitStage) */
+@media (min-width:861px){
+  #host:not(.hide){height:100vh;height:100dvh;display:flex;flex-direction:column;overflow:hidden}
+  #host #vGame:not(.hide){flex:1;min-height:0;display:flex;flex-direction:column}
+  #host #vDeck:not(.hide){flex:1;min-height:0;overflow:auto}
+  #host .htop{padding:8px max(2.5vw,16px)}
+  #host .stage{flex:1;min-height:0;overflow:hidden;padding:clamp(10px,2vh,26px) max(2.5vw,16px)}
+  #host .hbar{position:static;padding:10px max(2.5vw,16px)}
+  #fit{transform-origin:top left}
+  .meta{font-size:clamp(14px,min(1.4vw,2.6vh),22px)}
+  .timer{font-size:clamp(24px,min(3vw,6vh),52px);line-height:1}
+  .split{margin-top:clamp(8px,1.6vh,18px);gap:clamp(14px,2.4vw,40px)}
+  .solo{margin-top:clamp(8px,1.6vh,18px);max-width:min(1100px,150vh)}
+  .pcard{padding:clamp(12px,min(2vw,2.6vh),30px)}
+  .pcard img{max-height:max(140px,calc(100vh - 400px));margin-top:clamp(8px,1.4vh,16px)}
+  .split .pcard img{max-height:max(140px,calc(100vh - 360px))}
+  .clue{font-size:clamp(34px,min(7vw,14vh),120px);margin:clamp(8px,1.8vh,22px) 0 4px}
+  .split .clue{font-size:clamp(28px,min(4.4vw,10vh),72px)}
+  .q{font-size:clamp(17px,min(2vw,3.6vh),34px);margin-top:clamp(6px,1.2vh,14px)}
+  .opts{gap:clamp(8px,1.4vh,14px);grid-template-columns:repeat(auto-fit,minmax(min(100%,260px),1fr))}
+  .opt{padding:clamp(8px,1.4vh,16px) clamp(10px,1.2vw,18px);gap:10px;font-size:clamp(14px,min(1.35vw,2.5vh),22px)}
+  .opt .lt{width:clamp(28px,4.4vh,42px);height:clamp(28px,4.4vh,42px);font-size:clamp(15px,2.4vh,21px)}
+  .opt .who{font-size:clamp(12px,min(1vw,1.9vh),16px)}
+  .strip{margin-top:clamp(8px,1.8vh,22px);gap:8px}
+  .chip{padding:5px 12px;font-size:clamp(13px,min(1.1vw,2.1vh),19px)}
+  .drinks{margin-top:clamp(8px,1.6vh,18px);padding:10px 16px;font-size:clamp(14px,min(1.3vw,2.4vh),22px)}
+  .big{font-size:clamp(28px,min(4.4vw,8vh),72px)}
+  .brow{padding:clamp(8px,1.3vh,14px) 18px;font-size:clamp(16px,min(1.5vw,2.8vh),24px)}
+  .board{gap:clamp(6px,1.1vh,12px)}
+  .logo{font-size:clamp(36px,min(7vw,11vh),96px)}
+  .lobby .card,.settings{padding:clamp(12px,2vh,22px)}
+}
 </style>
 </head>
 <body>
@@ -394,7 +427,7 @@ function renderHost(){
     bar=fin?`<span class="sp"></span><button class="btn" data-act="newgame">New game</button>`:`<span class="note">${g.total-g.n} round${g.total-g.n===1?'':'s'} left</span><span class="sp"></span><button class="btn ghost" data-act="end">End game now</button><button class="btn" data-act="nextround">${g.n>=g.total?'Final results':'Next round'}</button>`;
   }
   if(flash)h=`<div class="drinks" style="margin:0 0 16px">${esc(flash)}</div>`+h;
-  const sc=SC;$('#stage').innerHTML=h;$('#hbar').innerHTML=bar;const slot=$('#setSlot');if(slot&&sc)slot.appendChild(sc);placeQR();
+  const sc=SC;$('#stage').innerHTML='<div id="fit">'+h+'</div>';$('#hbar').innerHTML=bar;const slot=$('#setSlot');if(slot&&sc)slot.appendChild(sc);placeQR();fitStage();$('#stage').querySelectorAll('img').forEach(im=>{if(!im.complete)im.addEventListener('load',fitStage,{once:true})});
 }
 function lapBtns(mode){
   const ks=Object.keys(game.players).filter(k=>game.players[k].local&&!(mode==='vote'&&game.last[k]?.nailed));
@@ -428,6 +461,14 @@ function addLap(){
   for(const k in game.players)if(game.players[k].local)online.add(k);
   sync();
 }
+function fitStage(){
+  const st=$('#stage'),f=$('#fit');if(!st||!f)return;
+  f.style.zoom='';
+  if(innerWidth<861)return;
+  let k=1;
+  while(k>0.5&&(st.scrollHeight>st.clientHeight+2||st.scrollWidth>st.clientWidth+2)){k-=0.05;f.style.zoom=k}
+}
+addEventListener('resize',()=>{clearTimeout(window.__ft);window.__ft=setTimeout(fitStage,120)});
 const fmt=s=>Math.floor(s/60)+':'+String(s%60).padStart(2,'0');
 
 function renderDeck(){
